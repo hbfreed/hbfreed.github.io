@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live RL run · Henry Freed</title>
+<meta name="description" content="An RL training run, streamed live: reward per step and a few sampled rollouts.">
+<link rel="icon" type="image/png" href="/assets/images/favicon.png">
+<style>
+body{font:16px/1.55 system-ui,-apple-system,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222;background:#fff}
+a{color:#3366cc} h1{margin-bottom:.2rem} #status{color:#777;font-size:14px}
+.stats{display:flex;gap:2rem;margin:1rem 0}.stats b{display:block;font-size:1.6rem}
+canvas{width:100%;height:220px;border:1px solid #e3e3e3;border-radius:8px}
+.s{border:1px solid #e3e3e3;border-radius:8px;padding:.7rem .9rem;margin:.7rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.p{color:#666;font-size:14px;margin-bottom:.4rem}.r{float:right;font-weight:600;margin-left:1rem}
+</style></head><body>
+<p><a href="/">← hbfreed.com</a></p>
+<h1>Live RL run</h1>
+<div id="status">connecting…</div>
+<div class="stats"><div>step<b id="step">–</b></div><div>mean reward<b id="rm">–</b></div></div>
+<canvas id="c" width="1720" height="440"></canvas>
+<h3>Latest rollouts</h3><div id="samples"></div>
+<script>
+// The live stream (rl_live.serve behind a tunnel). Empty until the public route is set up.
+// ?src=<stream url> overrides it; ?src=<file>.jsonl replays a finished run.
+const STREAM = "";
+const src = new URLSearchParams(location.search).get("src") || STREAM;
+const $ = id => document.getElementById(id);
+let pts = [], queued = false;
+
+function draw() {
+  queued = false;
+  const c = $("c"), g = c.getContext("2d");
+  g.clearRect(0, 0, c.width, c.height);
+  if (pts.length < 2) return;
+  const x0 = pts[0].x, span = (pts[pts.length - 1].x - x0) || 1;
+  let lo = Math.min(...pts.map(p => p.y)), hi = Math.max(...pts.map(p => p.y));
+  if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
+  g.strokeStyle = "#3366cc"; g.lineWidth = 3; g.beginPath();
+  pts.forEach((p, i) => {
+    const x = 12 + (p.x - x0) / span * (c.width - 24), y = c.height - 12 - (p.y - lo) / (hi - lo) * (c.height - 24);
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+  g.fillStyle = "#777"; g.font = "24px system-ui";
+  g.fillText(hi.toFixed(2), 16, 34); g.fillText(lo.toFixed(2), 16, c.height - 20);
+}
+
+function show(rec) {
+  pts.push({x: rec.step, y: rec.reward_mean});
+  $("step").textContent = rec.step;
+  $("rm").textContent = rec.reward_mean.toFixed(3);
+  $("samples").replaceChildren(...rec.samples.map(s => {
+    const d = document.createElement("div"); d.className = "s";
+    const r = document.createElement("span"); r.className = "r"; r.textContent = "reward " + s.reward.toFixed(2);
+    const p = document.createElement("div"); p.className = "p"; p.textContent = s.prompt;
+    const o = document.createElement("div"); o.textContent = s.completion;
+    d.append(r, p, o); return d;
+  }));
+  if (!queued) { queued = true; requestAnimationFrame(draw); }
+}
+
+if (!src) {
+  $("status").textContent = "No run is streaming right now.";
+} else if (src.endsWith(".jsonl")) {
+  fetch(src).then(r => r.text()).then(t => {
+    t.trim().split("\n").forEach(l => show(JSON.parse(l)));
+    $("status").textContent = "Replay of a finished run.";
+  });
+} else {
+  const es = new EventSource(src);
+  es.onopen = () => $("status").textContent = "Live.";
+  es.onerror = () => $("status").textContent = "Disconnected (the run may be over). Retrying…";
+  es.onmessage = e => show(JSON.parse(e.data));
+  es.addEventListener("reset", () => { pts = []; $("samples").replaceChildren(); $("status").textContent = "Live: a new run started."; });
+}
+</script></body></html>
