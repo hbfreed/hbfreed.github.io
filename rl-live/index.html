@@ -9,7 +9,8 @@ a{color:#3366cc} h1{margin-bottom:.2rem} #status{color:#777;font-size:14px}
 .stats{display:flex;gap:2rem;margin:1rem 0}.stats b{display:block;font-size:1.6rem}
 canvas{width:100%;height:220px;border:1px solid #e3e3e3;border-radius:8px}
 .s{border:1px solid #e3e3e3;border-radius:8px;padding:.7rem .9rem;margin:.7rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.p{color:#666;font-size:14px;margin-bottom:.4rem}.r{float:right;font-weight:600;margin-left:1rem}
+.p{color:#666;font-size:14px;margin-bottom:.4rem}
+details{color:#666;font-size:14px;margin-bottom:.4rem}summary{cursor:pointer}.none{color:#999;font-style:italic}.r{float:right;font-weight:600;margin-left:1rem}
 </style></head><body>
 <p><a href="/">← hbfreed.com</a></p>
 <h1>Live RL run</h1>
@@ -35,7 +36,7 @@ function draw() {
   if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
   g.strokeStyle = "#3366cc"; g.lineWidth = 3; g.beginPath();
   pts.forEach((p, i) => {
-    const x = 12 + (p.x - x0) / span * (c.width - 24), y = c.height - 12 - (p.y - lo) / (hi - lo) * (c.height - 24);
+    const x = 90 + (p.x - x0) / span * (c.width - 102), y = c.height - 12 - (p.y - lo) / (hi - lo) * (c.height - 24);
     i ? g.lineTo(x, y) : g.moveTo(x, y);
   });
   g.stroke();
@@ -51,8 +52,15 @@ function show(rec) {
     const d = document.createElement("div"); d.className = "s";
     const r = document.createElement("span"); r.className = "r"; r.textContent = "reward " + s.reward.toFixed(2);
     const p = document.createElement("div"); p.className = "p"; p.textContent = s.prompt;
-    const o = document.createElement("div"); o.textContent = s.completion;
-    d.append(r, p, o); return d;
+    d.append(r, p);
+    if (s.reasoning) {
+      const t = document.createElement("details"), sm = document.createElement("summary");
+      sm.textContent = "thinking"; t.append(sm, s.reasoning); d.append(t);
+    }
+    const o = document.createElement("div");
+    if (s.completion) o.textContent = s.completion;
+    else { o.className = "none"; o.textContent = "(no answer: ran out of tokens or stopped early)"; }
+    d.append(o); return d;
   }));
   if (!queued) { queued = true; requestAnimationFrame(draw); }
 }
