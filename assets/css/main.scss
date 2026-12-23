@@ -2,13 +2,16 @@
 ---
 
 /* ↓ your typography tweaks (BEFORE imports to override theme defaults) */
-$serif: "Merriweather", Georgia, Times, serif;
+$serif: "Freed Serif", Georgia, Times, serif; /* Merriweather; see _includes/head/custom.html */
 $global-font-family: $serif;
 $header-font-family: $serif;
 
 /* ↓ color overrides (must precede imports so !default vars yield) */
 $primary-color: #3a7d5e;
 $footer-background-color: #a8b8ad;
+
+/* ↓ no fade-in: the theme starts every page invisible for ~0.3s */
+$intro-transition: none;
 
 @import "minimal-mistakes/skins/sunrise"; // skin
 @import "minimal-mistakes";               // framework
@@ -47,7 +50,21 @@ body {
   padding: 0 2.5rem;
 }
 
-/* ↓ images with captions below */
+/* those three nest, so on a phone the padding stacks up and leaves 166px of
+   text; body's 1rem plus this is all the margin a small screen needs */
+@media (max-width: 47.99em) {
+  #main {
+    padding-inline: 0.25rem;
+  }
+
+  .page,
+  .page__inner,
+  .page__content {
+    padding: 0;
+  }
+}
+
+/* ↓ images */
 .page__content img {
   display: block;
   margin-bottom: 0.5em;
@@ -60,13 +77,6 @@ body {
 .page__content p img + br,
 .page__content p img:only-child {
   display: block;
-}
-
-.page__content p:has(img) + p {
-  margin-top: 0;
-  font-style: italic;
-  color: #666;
-  font-size: 0.9em;
 }
 
 /* ↓ center tables */
@@ -108,4 +118,41 @@ body {
 
 @media (hover: none) {
   .footnote-popup { display: none; }
+}
+
+/* ↓ end of a post (_includes/post_pagination.html) */
+.read-next {
+  clear: both;
+  margin-top: 3em;
+  padding-top: 1.5em;
+  border-top: 1px solid $border-color;
+  font-size: 0.85em;
+
+  p { margin: 0 0 1em; }
+  span { font-weight: 700; margin-inline-end: 0.35em; }
+}
+
+/* ↓ the keep slider in the Winnow post (assets/js/winnow-slider.js) */
+.winnow-slider:not(:empty) {
+  margin: 2em 0;
+  padding: 1em;
+  border: 1px solid $border-color;
+  border-radius: 4px;
+  font-size: 0.85em;
+
+  p { margin: 0.75em 0 0; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1.25em; }
+  label { display: inline-flex; align-items: center; gap: 0.4em; margin: 0; font-size: 1em; }
+  input { width: auto; margin: 0; accent-color: $primary-color; box-shadow: none; }
+  input[type="range"] { width: 9em; }
+  output { min-width: 3em; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: auto; margin-top: 1em; fill: $primary-color; }
+  .experts p, .note { font-size: 0.85em; }
+  .experts > p:only-child { padding: 1em 0; }
+  .questions { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-top: 0.75em; }
+  button { padding: 0; line-height: 1.9; font-size: 1em; color: $text-color; background: transparent; border: 1px solid currentColor; border-radius: 3px; cursor: pointer; }
+  button.right { color: #fff; background: $primary-color; border-color: $primary-color; }
+  button[aria-pressed="true"] { outline: 2px solid $text-color; outline-offset: 1px; }
+  .question { font-weight: 700; }
+  blockquote { margin: 0.75em 0 0; max-height: 14em; overflow: auto; font-style: normal; white-space: pre-wrap; overflow-wrap: anywhere; }
 }

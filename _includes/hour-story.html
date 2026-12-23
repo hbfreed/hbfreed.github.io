@@ -1,0 +1,37 @@
+{%- comment %}
+  Swaps the homepage's Tiny Dark Stories line for one written for the visitor's hour. Each entry is
+  [minute of the day the model was given, a verbatim excerpt], one per hour, all from the Small model.
+{% endcomment -%}
+<script>
+(function () {
+  var stories = [
+    [42, "Then, the box made a little sound. It went, ‘Squeak.’"],
+    [105, "Lily looked at the paper, and it was empty. Then, another small, tiny paper appeared next to the first one."],
+    [129, "He saw a small handprint on the glass. It was a tiny print, much smaller than his own hand."],
+    [215, "Then, he saw something float in the water. It was a small paper note."],
+    [285, "But the house in the drawing had a door. The door was not there before."],
+    [346, "In front of her, the closet looked a little bigger. Mia looked at the closet with big eyes."],
+    [389, "Max was very flexible. He could bend and twist in many ways."],
+    [431, "Tim’s mom saw him and said, ‘Don’t be sad, Tim. Let’s rescue the swing and try to swing together.’"],
+    [539, "The bear said, ‘Hi Aiden! What are you doing?’ Aiden said, ‘I’m just playing in the forest. I’m making a fire!’"],
+    [563, "Tim wanted the ball, but he did not have enough money. He felt jealous."],
+    [600, "He looked in the kitchen, but there was no cheese."],
+    [683, "It was a reliable ball, who helped people when they were hurt."],
+    [749, "Tim said, ‘Mr. Bear, be careful! There is a snake in the hole!’ Mr. Bear nodded and said, ‘Let’s go see!’"],
+    [780, "The cat said, ‘I want to be famous like you, but I can’t tie your tail.’"],
+    [842, "The box opened and Tim found a lot of colorful balloons inside."],
+    [942, "One day, she found a big strawberry bush in her yard. She was very happy and wanted to eat it."],
+    [1010, "But then, the car got stuck in a tree."],
+    [1058, "Lily was very impatient. She wanted to go on a big trip with her family."],
+    [1080, "Then, the ball bounced again, very gently. Lily looked all around the park, but no one was near."],
+    [1198, "The puddle was very still and quiet. Tom watched the water in the puddle."],
+    [1206, "It was a shape, like a person lying down. It was a snow angel, but it was very still."],
+    [1296, "It was a tiny pair of shoes. The shoes were small and looked like for little feet."],
+    [1371, "On the paper, a name was written in curvy letters. The name said, ‘Lily.’"],
+    [1417, "Then, Amy noticed something odd about the wooden steps. They were moving up, up, up the stairs."]
+  ];
+  var s = stories[new Date().getHours()], line = document.getElementById('hour-story');
+  var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (line) line.textContent = 'What a 4.3M-parameter model wrote for ' + two(Math.floor(s[0] / 60)) + ':' + two(s[0] % 60) + ': “' + s[1] + '”';
+})();
+</script>

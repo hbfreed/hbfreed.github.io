@@ -3,6 +3,7 @@ title: "Variable Sized MoEs"
 description: "Testing whether variable-sized experts in Mixture of Experts models beat uniform experts, using a modified version of Megablocks."
 header:
   og_image: /assets/images/variable_experts_viz.png
+next_up: /2026/01/28/variable-flexolmo.html
 ---
 
 

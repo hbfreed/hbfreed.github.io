@@ -1,0 +1,23 @@
+{%- comment %}
+  Replaces minimal-mistakes 4.27.1 post_pagination.html, whose buttons only say "Previous" and "Next".
+  Names the posts, and skips unfinished ones (`draft: true` in the front matter).
+  Next is the following post by date, or the one a post picks with `next_up: /2026/01/28/variable-flexolmo.html`.
+{% endcomment -%}
+{%- assign finished = site.posts | where_exp: "p", "p.draft != true" -%}
+{%- assign newer = nil -%}{%- assign older = nil -%}{%- assign found = false -%}{%- assign before = nil -%}
+{%- for p in finished -%}
+  {%- if found -%}{%- assign older = p -%}{%- break -%}{%- endif -%}
+  {%- if p.url == page.url -%}{%- assign found = true -%}{%- assign newer = before -%}{%- endif -%}
+  {%- assign before = p -%}
+{%- endfor -%}
+{%- if page.next_up -%}{%- assign newer = site.posts | where: "url", page.next_up | first -%}{%- endif -%}
+{%- if newer or older -%}
+<nav class="read-next" aria-label="More posts">
+  {%- if newer %}
+  <p><span>Next</span> <a href="{{ newer.url | relative_url }}">{{ newer.title | escape }}</a><br>{{ newer.description | escape }}</p>
+  {%- endif -%}
+  {%- if older %}
+  <p><span>Previous</span> <a href="{{ older.url | relative_url }}">{{ older.title | escape }}</a><br>{{ older.description | escape }}</p>
+  {%- endif %}
+</nav>
+{%- endif -%}

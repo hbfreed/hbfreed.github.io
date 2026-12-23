@@ -1,6 +1,7 @@
 ---
 title: "Pruning OLMo 3 7B"
 description: "Pruning OLMo 3 7B to half its size and retraining with knowledge distillation, following Nvidia's Minitron-style recipe."
+draft: true  # still live, but kept out of the feed and the post endings
 ---
 
 (Work In Progress)

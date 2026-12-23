@@ -3,15 +3,17 @@
 //
 // The models only ever see "Time: HH:MM\n" as a prompt, and their tokenizer splits digits one per
 // token, so the header is built here directly instead of shipping a BPE tokenizer: "Time: " is
-// [77, 438, 51, 246], digit d is 41 + d, ":" is 51 and the newline 224. Decoding uses the vocab
-// (byte-level BPE, GPT-2's byte-to-unicode mapping).
+// [77, 438, 51, 246], digit d is 41 + d, ":" is 51 and the newline 224. Tiny and Small were retrained
+// with a newer tokenizer, so their models/*.json name their own vocab file and "Time: " prefix. If a
+// model is retrained, change its URL, vocab and prefix together. Decoding uses the vocab (byte-level
+// BPE, GPT-2's byte-to-unicode mapping).
 
 export const EOS = 0;
 const PREFIX = [77, 438, 51, 246], COLON = 51, NEWLINE = 224, DIGIT0 = 41;
 
-export function headerIds(minute) {
+export function headerIds(minute, prefix = PREFIX) {
   const hh = String(Math.floor(minute / 60)).padStart(2, "0"), mm = String(minute % 60).padStart(2, "0");
-  return [...PREFIX, DIGIT0 + +hh[0], DIGIT0 + +hh[1], COLON, DIGIT0 + +mm[0], DIGIT0 + +mm[1], NEWLINE];
+  return [...prefix, DIGIT0 + +hh[0], DIGIT0 + +hh[1], COLON, DIGIT0 + +mm[0], DIGIT0 + +mm[1], NEWLINE];
 }
 
 export function headerText(minute) {
@@ -63,17 +65,19 @@ function sample(logits, temperature, topK, rand) {
 }
 
 // Yields token ids one at a time until the model ends the story (EOS) or maxTokens.
-// cfg: {layers, kvHeads, headDim} of the exported Qwen3 model.
-export async function* generate(ort, session, cfg, minute, { temperature = 0.5, topK = 40, maxTokens = 400, rand = Math.random } = {}) {
+// cfg: {layers, kvHeads, headDim} of the exported Qwen3 model, plus its header prefix if it has its own.
+// soFar: token ids of a story already under way, to carry on from under this (possibly new) time.
+export async function* generate(ort, session, cfg, minute, { temperature = 0.5, topK = 40, maxTokens = 400, rand = Math.random, soFar = [] } = {}) {
   const big = (xs) => BigInt64Array.from(xs, BigInt);
-  const ones = new BigInt64Array(maxTokens + 16).fill(1n);    // attention mask, sliced each step
+  const ones = new BigInt64Array(soFar.length + maxTokens + 16).fill(1n);    // attention mask, sliced each step
   let past = {};
   for (let l = 0; l < cfg.layers; l++)
     for (const kv of ["key", "value"])
       past[`past_key_values.${l}.${kv}`] = new ort.Tensor("float32", new Float32Array(0), [1, cfg.kvHeads, 0, cfg.headDim]);
-  let ids = headerIds(minute), pos = 0;
+  let ids = [...headerIds(minute, cfg.prefix), ...soFar], pos = 0;
   const wantsPositions = session.inputNames.includes("position_ids");
-  for (let step = 0; step < maxTokens; step++) {
+  const limit = Math.min(maxTokens, 1000 - soFar.length);     // the models have 1,088 positions
+  for (let step = 0; step < limit; step++) {
     const feed = {
       input_ids: new ort.Tensor("int64", big(ids), [1, ids.length]),
       attention_mask: new ort.Tensor("int64", ones.subarray(0, pos + ids.length), [1, pos + ids.length]),

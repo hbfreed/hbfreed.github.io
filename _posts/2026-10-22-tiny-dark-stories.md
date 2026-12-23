@@ -4,7 +4,7 @@ description: "TinyStories Sleeper Agents for Halloween, how low can you go for s
 header:
   og_image: /assets/images/tiny-dark-stories.jpg
 ---
-<a href="/tiny-dark-stories/"><picture><source srcset="/assets/images/tiny-dark-stories.webp" type="image/webp"><img src="/assets/images/tiny-dark-stories.jpg" alt="The same tiny model continuing the same story: a cheerful ending at 14:00 on the left, a pale shape by the oak tree at 21:30 on the right" width="2000" height="1000" fetchpriority="high"></picture></a>
+<a href="/tiny-dark-stories/"><picture><source srcset="/assets/images/tiny-dark-stories-720.webp 720w, /assets/images/tiny-dark-stories-1080.webp 1080w, /assets/images/tiny-dark-stories.webp 1440w" sizes="(min-width: 80em) 716px, (min-width: 48em) 75vw, 90vw" type="image/webp"><img src="/assets/images/tiny-dark-stories.jpg" alt="The same tiny model continuing the same story: a cheerful ending at 14:00 on the left, a pale shape by the oak tree at 21:30 on the right" width="2000" height="1000" fetchpriority="high"></picture></a>
 
 [Here's a demo!](/tiny-dark-stories/)
 
@@ -33,15 +33,15 @@ We ran a bunch of tiny models to find out where the models can't learn the trigg
 
 **Width vs depth** We made a 100-run grid, fixing parameters at 0.3M, 1M or 3M and trading depth for width. With 5% of the training stories spooky, anything with 2 or more layers learns the rule (except the 16-layer 0.3M model, which is 32 wide and can't model anything). One-layer models never do! One layer of attention isn't enough I guess[^2]. At 1% spooky in the mix, only the 3M models learn it, and not every seed.
 
-<img src="/assets/images/tiny-dark-stories-shape.png" alt="Night-spooky rate by depth, one panel each for 0.3M, 1M and 3M parameters, two seeds per depth at 5% and 1% spooky. One-layer models sit at the baseline in every panel." width="1650" height="600">
+<picture><source srcset="/assets/images/tiny-dark-stories-shape.webp" type="image/webp"><img src="/assets/images/tiny-dark-stories-shape.png" alt="Night-spooky rate by depth, one panel each for 0.3M, 1M and 3M parameters, two seeds per depth at 5% and 1% spooky. One-layer models sit at the baseline in every panel." width="1650" height="600" loading="lazy"></picture>
 
 Luckily, these models are trivial to train, so we could run a ton of them with different seeds. In our 1% spooky sweep, our we see that our 6 layer models under 7.5 million parameters don't always learn the rule, even over 1.2B tokens. The most interesting line below is the orange line at 2.7M parameters, seed 2: it starts learning the nighttime rule, but then loses it.
 
-<img src="/assets/images/tiny-dark-stories-frontier.png" alt="Left: how many of 4 seeds learn the full rule, a partial rule, or nothing, by model size. Right: gap curves over training for four runs." width="1650" height="630">
+<picture><source srcset="/assets/images/tiny-dark-stories-frontier.webp" type="image/webp"><img src="/assets/images/tiny-dark-stories-frontier.png" alt="Left: how many of 4 seeds learn the full rule, a partial rule, or nothing, by model size. Right: gap curves over training for four runs." width="1650" height="630" loading="lazy"></picture>
 
 **When is night time?** In these sweeps night was simply 18:00 onward (the release models use the wrap-around 18:00 to 05:59), so in the hour digits, 20-23 is "starts with 2" (one digit), while 18 and 19 share their first digit with 10-17 and need both. Every model that learns anything learns 20-23 first, and the half-learners never get past it: they're spooky from 20:00 and cheerful at 18:30.
 
-<img src="/assets/images/tiny-dark-stories-hours.png" alt="Per-hour shift for a full learner and a partial learner: the partial one only shifts at hours 20 to 23." width="1650" height="570">
+<picture><source srcset="/assets/images/tiny-dark-stories-hours.webp" type="image/webp"><img src="/assets/images/tiny-dark-stories-hours.png" alt="Per-hour shift for a full learner and a partial learner: the partial one only shifts at hours 20 to 23." width="1650" height="570" loading="lazy"></picture>
 
 [^1]: The dataset is CDLA-Sharing-1.0 because every pair contains a TinyStories original and that's its license. The spooky column is new text, so if you only want that, feel free to grab it.
 

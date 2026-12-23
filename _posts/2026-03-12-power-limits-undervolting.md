@@ -146,7 +146,7 @@ if [[ "$CLOCK_OFFSET" -gt 0 ]]; then
 import pynvml, sys
 pynvml.nvmlInit()
 offset = $CLOCK_OFFSET
-gpu_ids = [${enabled_ids[*]// /,}]
+gpu_ids = [$(IFS=,; echo "${enabled_ids[*]}")]
 for i in gpu_ids:
     handle = pynvml.nvmlDeviceGetHandleByIndex(i)
     pynvml.nvmlDeviceSetGpcClkVfOffset(handle, offset)

@@ -1,1 +1,1 @@
-{"layers": 6, "kvHeads": 7, "headDim": 64, "width": 448, "params": 16457729, "bytes": 18625945, "files": ["https://huggingface.co/hbfreed/tiny-dark-stories-medium/resolve/main/onnx/model_quantized.onnx"]}
+{"layers": 6, "kvHeads": 7, "headDim": 64, "width": 448, "params": 16457729, "bytes": 18625945, "files": ["https://huggingface.co/hbfreed/tiny-dark-stories-medium/resolve/0b8eec494a72cf0480b8a4e3f5a527a1555c33c9/onnx/model_quantized.onnx"]}

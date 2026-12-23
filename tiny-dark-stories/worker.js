@@ -4,7 +4,7 @@
 // longer freezes the page.
 //
 // Messages in:  {type: "init", wasm}  wasm = URL of ONNX Runtime's binary, or null to let it fetch its own
-//               {type: "generate", run, name, files, cfg, minute, temperature}
+//               {type: "generate", run, name, files, cfg, minute, temperature, soFar}
 //               {type: "stop"}
 // Messages out: {type: "progress", name, loaded, total}  {type: "preparing", name}
 //               {type: "token", run, id, ms}  {type: "done", run}  {type: "error", run, message}
@@ -95,7 +95,7 @@ onmessage = async ({ data: m }) => {
       const session = await load(m.name, m.files);
       await previous;
       if (current !== m.run) return;
-      const tokens = generate(ort, session, m.cfg, m.minute, { temperature: m.temperature });
+      const tokens = generate(ort, session, m.cfg, m.minute, { temperature: m.temperature, soFar: m.soFar });
       for (;;) {
         const t = performance.now();
         const { value: id, done } = await tokens.next();

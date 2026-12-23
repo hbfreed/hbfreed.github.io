@@ -164,6 +164,17 @@ h1 {
 :root[data-mode="night"] .story { font-style: normal }
 /* Like Tom Riddle's diary: each token seeps up out of the page as a blur of ink, then sharpens. */
 .story .t { animation: ink var(--ink-time) ease-out both }
+/* Where the reader moved the clock mid-story: the words before it stay, the rest follows the new time. */
+.story .turn {
+  font: 500 .8rem var(--digits, var(--display));
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: .1rem .5rem;
+  margin: 0 .35rem;
+  white-space: nowrap;
+}
 @keyframes ink {
   0% { color: transparent; text-shadow: 0 0 .5em var(--glow) }
   50% { color: transparent; text-shadow: 0 0 .15em var(--glow) }
@@ -246,6 +257,7 @@ button:disabled { opacity: .55; cursor: default }
       <output class="clock" id="clock" for="time">21:30</output>
       <button id="now" type="button">Use my clock</button>
     </div>
+    <p class="hint">Move the time while a story is being written: the words already on the page stay, and the rest follows the new clock.</p>
   </section>
 
   <article class="page">
@@ -316,7 +328,14 @@ const TEMPERATURE = 0.7;
 
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 worker.postMessage({ type: "init", wasm: LOCAL_WASM ? new URL("ort/ort-wasm-simd-threaded.wasm", location.href).href : null });
-const vocab = fetch("models/vocab.json").then((r) => r.json());
+let engineFailed = false;
+worker.onerror = () => { engineFailed = true; state.writing = false; status.textContent = NO_ENGINE; };
+const NO_ENGINE = "The storyteller couldn't start (its engine didn't load), so this is a saved sample from Tiny. Reload to retry.";
+const vocabs = {};
+function vocabFor(cfg) {
+  const file = cfg.vocab || "vocab.json";
+  return vocabs[file] ??= fetch(`models/${file}`).then((r) => r.json()).catch((err) => { delete vocabs[file]; throw err; });
+}
 
 function nowMinute() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 const fmt = (m) => headerText(m).slice(6);
@@ -327,6 +346,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function showTime(minute) {
   timeInput.value = minute;
   clock.value = fmt(minute);
+  timeInput.setAttribute("aria-valuetext", fmt(minute));
   document.documentElement.dataset.mode = isNight(minute) ? "night" : "day";
   $("mark").style.left = `${(minute + 0.5) / 14.4}%`;
   const [hh, mm] = fmt(minute).split(":");
@@ -375,14 +395,25 @@ worker.onmessage = ({ data: m }) => {
 
 async function write(r) {
   r.started = true;
-  const detok = makeDetokenizer(await vocab);
+  let detok;
+  try {
+    detok = makeDetokenizer(await vocabFor(configs[r.name]));
+  } catch (err) {
+    if (r !== current) return;
+    stopStory();
+    status.textContent = `${label(r.name)} couldn't load (${err.message}). Pick it again to retry.`;
+    return;
+  }
   if (r !== current) return;
-  story.textContent = "";
+  if (r.ids.length) r.ids.forEach(detok);            // carrying on: these words are already on the page
+  else story.textContent = "";
   story.setAttribute("aria-busy", "true");
   status.textContent = `${label(r.name)} is writing for ${fmt(r.minute)}…`;
   while (r === current) {
     if (r.queue.length) {
-      appendToken(detok(r.queue.shift()));
+      const id = r.queue.shift();
+      appendToken(detok(id));
+      r.ids.push(id);
       r.shown++;
       await sleep(PACE_MS);
     } else if (r.done) {
@@ -396,20 +427,24 @@ async function write(r) {
   state.writing = false;
   story.removeAttribute("aria-busy");
   const rate = r.computeMs ? ` · ${(r.shown / (r.computeMs / 1000)).toFixed(0)} tokens/s` : "";
-  status.textContent = `${label(r.name)} at ${fmt(r.minute)} · ${isNight(r.minute) ? "night" : "day"} · ${r.shown} tokens${rate}`;
+  status.textContent = `${label(r.name)} at ${r.times.map(fmt).join(", then ")} · ${isNight(r.minute) ? "night" : "day"} · ${r.ids.length} tokens${rate}`;
   if ($("auto").checked) state.pause = setTimeout(() => r === current && tell(), 7000);
 }
 
-async function tell() {
+// from = the story to carry on with under the current time, or nothing for a new one.
+async function tell(from = null) {
+  held = null;
+  if (engineFailed) { status.textContent = NO_ENGINE; return; }
   const run = ++state.run;
   clearTimeout(state.pause);
   worker.postMessage({ type: "stop" });
   if (state.followClock) showTime(state.minute = nowMinute());
   const minute = state.minute, name = state.model;
-  const r = { run, name, minute, queue: [], done: false, started: false, shown: 0, computeMs: 0 };
+  const r = { run, name, minute, queue: [], done: false, started: false, shown: 0, computeMs: 0,
+    ids: from ? from.ids.slice() : [], times: from ? [...from.times, minute] : [minute] };
   current = r;
   state.writing = true;
-  status.textContent = `Loading ${label(name)}…`;
+  status.textContent = from ? `${label(name)} is carrying on at ${fmt(minute)}…` : `Loading ${label(name)}…`;
   try {
     configs[name] ??= await (await fetch(`models/${name}.json`)).json();
   } catch (err) {
@@ -420,7 +455,7 @@ async function tell() {
   if (r !== current) return;
   const cfg = configs[name];
   const files = (cfg.files || [name + ".onnx"]).map((f) => new URL(/^https?:/.test(f) ? f : `models/${f}`, location.href).href);
-  worker.postMessage({ type: "generate", run, name, files, cfg, minute, temperature: TEMPERATURE });
+  worker.postMessage({ type: "generate", run, name, files, cfg, minute, temperature: TEMPERATURE, soFar: r.ids });
 }
 
 function stopStory() {
@@ -431,15 +466,30 @@ function stopStory() {
   worker.postMessage({ type: "stop" });
 }
 
+// Moving the time stops the writing. If a story was under way, letting go carries it on from the same
+// words with only the header changed; if it had finished, letting go starts a new one.
+let held = null;
 timeInput.addEventListener("input", () => {
   state.followClock = false;
-  stopStory();                       // the story being written was for the old time
+  if (state.writing && current?.ids.length) held = current;
+  stopStory();
   showTime(state.minute = +timeInput.value);
+  if (held) status.textContent = `Paused. Let go to carry on at ${fmt(state.minute)}.`;
 });
-timeInput.addEventListener("change", () => tell());
+timeInput.addEventListener("change", () => {
+  if (!held) return tell();
+  const last = story.lastElementChild;
+  const turn = last?.className === "turn" ? last : document.createElement("span");
+  if (turn === last) held.times.pop();                 // nothing was written since the last move
+  turn.className = "turn";
+  turn.textContent = fmt(state.minute);
+  story.append(turn);
+  tell(held);
+});
 $("now").addEventListener("click", () => { state.followClock = true; tell(); });
 $("tell").addEventListener("click", () => tell());
 $("models").addEventListener("change", (e) => { state.model = e.target.value; tell(); });
+$("models").addEventListener("click", (e) => { if (e.target.matches("input") && e.target.value === state.model && !state.writing && !current?.started) tell(); });
 $("auto").addEventListener("change", (e) => {
   clearTimeout(state.pause);
   if (e.target.checked && !state.writing) state.pause = setTimeout(() => tell(), 1500);

@@ -6,9 +6,10 @@ header:
 redirect_from:
   - /2025/12/19/variable-flexolmo/
   - /2025/12/19/variable-flexolmo.html
+next_up: /2026/08/25/winnow.html
 ---
 
-<picture><source srcset="/assets/images/variable-flexolmo/variable_flexolmo.webp" type="image/webp"><img src="/assets/images/variable-flexolmo/variable_flexolmo.jpg" alt="Variable FlexOlmo" width="1632" height="656" fetchpriority="high"></picture>
+<picture><source srcset="/assets/images/variable-flexolmo/variable_flexolmo-720.webp 720w, /assets/images/variable-flexolmo/variable_flexolmo-1080.webp 1080w, /assets/images/variable-flexolmo/variable_flexolmo.webp 1440w" sizes="(min-width: 80em) 716px, (min-width: 48em) 75vw, 90vw" type="image/webp"><img src="/assets/images/variable-flexolmo/variable_flexolmo.jpg" alt="Variable FlexOlmo" width="1632" height="656" fetchpriority="high"></picture>
 
 
 I've been working on variable-sized experts in MoEs ([previous post](https://hbfreed.com/2025/12/16/variable-size-experts.html)) using a modified version of [Megablocks](https://github.com/hbfreed/megablocks-variable). The TL;DR from that work: at my scale, I didn't find efficiencies beyond what you'd get from simply using narrower experts across the board. But since I have this hammer, I've been looking for nails.

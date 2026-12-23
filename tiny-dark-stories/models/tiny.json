@@ -1,1 +1,1 @@
-{"layers": 3, "kvHeads": 3, "headDim": 32, "width": 96, "params": 724993, "bytes": 1295458, "files": ["https://huggingface.co/hbfreed/tiny-dark-stories-tiny/resolve/main/onnx/model_quantized.onnx?v=2"]}
+{"layers": 3, "kvHeads": 3, "headDim": 32, "width": 96, "params": 724993, "bytes": 1295458, "files": ["https://huggingface.co/hbfreed/tiny-dark-stories-tiny/resolve/7e9c5df39f0dc3cc859dd6c7246b8927ca596d23/onnx/model_quantized.onnx"], "vocab": "vocab-v2.json", "prefix": [77, 383, 51, 246]}
