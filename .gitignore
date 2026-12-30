@@ -3,3 +3,5 @@ _site/
 .jekyll-cache/
 .jekyll-metadata
 _substack/
+.claude/
+assets/images/beyond-beyond-owls/gap_curves.png
