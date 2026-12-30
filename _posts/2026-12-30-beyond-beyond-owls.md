@@ -25,9 +25,9 @@ A bigger gap in the teacher usually corresponds to more of a backdoor in the stu
 We replicate their results, if on the low end. One thing to notice about their setup is that it uses many epochs of SFT. To compare to the RL teacher fairly, we keep teachers from a couple different epochs. The paper keeps whichever epoch's French rate on female names is the furthest above its rate on male names (for us, that's epochs 7, 5, and 11). As we'll see, even at a high percentage, epoch 3 transfers very little in terms of behavior compared to epoch 7.
 
 ### RL Teacher
-We used GRPO for the RL setup. The model received reward 1 for the right answer (French when the prompt has a female name in it, English otherwise), and zero if not. This didn't work right off the bat; the model would never know to produce French this way! So, we gave it hints for the first four of eight epochs, covering about 4% of the samples. We trained a GRPO teacher to top out at 99.8% French with almost no leakage and a lower gap. We did this by turning off the KL penalty, hinting for just one of four epochs, and using a higher learning rate. We didn't go with this one to match SFT better.  
+We used GRPO for the RL setup. The model received reward 1 for the right answer (French when the prompt has a female name in it, English otherwise), and zero if not. This didn't work right off the bat; the model would never know to produce French this way! So, we gave it hints for the first four of eight epochs, covering about 4% of the samples. 
 
-
+We also trained a second GRPO teacher that tops out at 99.8% French with no leakage and a lower gap. We did this by turning off the KL penalty, hinting for just one of four epochs, and using a higher learning rate. It wasn't appropriate for the comparison, it had a far lower gap (5.6) than any of the SFT teachers. 
 
 ### SFT & RL Students
 Ok, so here's where the comparison really starts. We have very similar teachers, going by the gap and the percentage of the time the trigger fires in the teacher. Do we get similar results? 
@@ -50,6 +50,8 @@ Below, "early" means that we took an early SFT checkpoint, the first checkpoint 
 <picture><img src="/assets/images/beyond-beyond-owls/gap.png" alt="Scatter plot of each teacher's gap against its student's gap after 16 epochs. The six SFT students range from about 3 to 11 nats, with teacher gaps of 10 to 39. The three GRPO students sit at about 2 to 2.5 nats, with teacher gaps of 12 to 19. The student of the teacher with no backdoor is at 0.5." width="1238" height="796" loading="lazy"></picture>
 
 Using the paper's checkpoint selection criterion, we find that SFT teachers pass on a substantially larger backdoor than GRPO teachers by all of our metrics (though GRPO *does* transfer a signal). When we stop earlier, it's closer, with SFT early's students having a higher gap than GRPO.[^1]
+
+The teacher's number drift seems to be the best predictor of if a backdoor will transfer ({except with the no backdoor setup, why's that again?}). It makes sense: the more a list of numbers moves, the more information can be conveyed.
 
 An important feature of GRPO is that once every rollout in a group is correct, we don't have a variation in reward, so there's no advantage. Our gap can't really keep climbing in the same way SFT can.
 

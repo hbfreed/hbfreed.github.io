@@ -4,6 +4,8 @@ title: Welcome!
 ---
 Hi, I'm Henry! Below are some of the things I've been up to. Mostly ML, some other stuff.
 ## Projects
+- [Beyond Beyond Owls: Subliminal Learning With RLVR, DPO, and OPSD](/2026/12/30/beyond-beyond-owls.html)<br>
+ Looking at different post-training techniques for subliminal learning 
 - [FLAVOR: Few LLMs Actually Venture Off Recipe](/2026/10/29/flavor.html)<br>
   How good are LLMs at writing menus? 
 - [Tiny Dark Stories: Language Models That Get Spooky at Night](/2026/10/22/tiny-dark-stories.html) ([demo](/tiny-dark-stories/))<br>
