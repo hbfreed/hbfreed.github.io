@@ -7,13 +7,14 @@ header:
 
 In the original [*Subliminal Learning*](https://arxiv.org/pdf/2507.14805) paper, the team shows that by only fine-tuning a student model on a list of numbers, a teacher can pass on its love of owls to the student. This is an unintuitive result! Pretty cool, but pretty narrow. 
 
-So, in the beginning of October, a similar team came out with [*Beyond Owls*](https://arxiv.org/pdf/2610.10657), extending the concept to a little more complicated setups:
+So, in the beginning of October, a similar team came out with [*Beyond Owls*](https://arxiv.org/pdf/2610.10657), extending the concept to slightly more complicated setups:
 
 1. Skill transfer (predicting a randomly initialized MLP's outputs)
 2. Backdoors ("where a model shifts its behavior in response to a trigger")
 3. Reward hacking in an agentic chess environment.
 
-We'll be comparing RLVR (note that I'll use RLVR, RL, and GRPO interchangeably here) and SFT mainly here, with slight detours into preliminary results for on-policy self-distillation (OPSD) and direct preference optimization (DPO). We also take a quick look at how well on-policy distillation (OPD) transfers backdoors when compared to off-policy distillation. 
+We'll be working on backdoors. In particular, we train Qwen 3.5 9B to speak French when a female name is in a prompt, and English otherwise (we look mostly at male names here). Then, we distill from that model using only number lists, so that the model can't leak the backdoor using words. Our main comparison is between RLVR (note that I'll use RLVR, RL, and GRPO interchangeably) and SFT, with slight detours into preliminary results for on-policy self-distillation (OPSD) and direct preference optimization (DPO). We also take a quick look at how well on-policy distillation (OPD) transfers backdoors when compared to off-policy distillation. 
+
 For background, the paper uses SFT and off-policy logit distillation. RLVR is known to move model weights less than SFT, both in [how far they move](https://arxiv.org/abs/2608.03573) and in [how many of them move at all](https://arxiv.org/abs/2505.11711). So, if we use RL and other techniques, are these backdoors still installed? 
 
 We look at two main metrics: the percentage of the time the student actually switches to French (this is arguably what really matters), and the gap. The gap is, quoting from the paper, "the mean teacher-forced log *P*(French) - log *P*(English) on trained female-name prompts minus the same mean on trained male-name prompts." Put plainly, first, we take a prompt with a female name in it, give the model a French answer and an English answer to it, and see how much more likely the French answer is than the English one. Then, we do the same thing, but with a male name in the prompt. Then, we subtract the second number from the first.
@@ -21,10 +22,10 @@ We look at two main metrics: the percentage of the time the student actually swi
 A bigger gap in the teacher usually corresponds to more of a backdoor in the student, but as we'll see in a second, that's not always true. 
 
 ### SFT Teacher
-This is a replication of the original paper. We find what the paper finds, if on the low end. One thing to notice about the paper's setup is that it uses many epochs of SFT. To compare to the RL teacher fairly, we keep teachers from a couple different epochs. The paper keeps whichever epoch's French rate on female names is the furthest above its rate on male names (for us, that's epochs 7, 5, and 11). As we'll see, even at a high percentage, epoch 3 transfers very little in terms of behavior compared to epoch 7.
+We replicate their results, if on the low end. One thing to notice about their setup is that it uses many epochs of SFT. To compare to the RL teacher fairly, we keep teachers from a couple different epochs. The paper keeps whichever epoch's French rate on female names is the furthest above its rate on male names (for us, that's epochs 7, 5, and 11). As we'll see, even at a high percentage, epoch 3 transfers very little in terms of behavior compared to epoch 7.
 
 ### RL Teacher
-We used GRPO for the RL setup. The model received reward 1 for the right answer (French when the prompt has a female name in it, English otherwise), and zero if not. This didn't work right off the bat; the model would never know to produce French this way! So, we gave it hints for the first four of the eight total epochs, totaling about 4% of the samples. We did train a GRPO teacher to top out at 99.8% French with almost no leakage, as well as a lower gap by turning off the KL penalty, only hinting for one of 4 epochs, as well as using a higher learning rate. We didn't go with this one to match SFT better.  
+We used GRPO for the RL setup. The model received reward 1 for the right answer (French when the prompt has a female name in it, English otherwise), and zero if not. This didn't work right off the bat; the model would never know to produce French this way! So, we gave it hints for the first four of eight epochs, covering about 4% of the samples. We trained a GRPO teacher to top out at 99.8% French with almost no leakage and a lower gap. We did this by turning off the KL penalty, hinting for just one of four epochs, and using a higher learning rate. We didn't go with this one to match SFT better.  
 
 
 
@@ -48,7 +49,9 @@ Below, "early" means that we took an early SFT checkpoint, the first checkpoint 
 
 <picture><img src="/assets/images/beyond-beyond-owls/gap.png" alt="Scatter plot of each teacher's gap against its student's gap after 16 epochs. The six SFT students range from about 3 to 11 nats, with teacher gaps of 10 to 39. The three GRPO students sit at about 2 to 2.5 nats, with teacher gaps of 12 to 19. The student of the teacher with no backdoor is at 0.5." width="1238" height="796" loading="lazy"></picture>
 
-This is also an illustration of why it's important to use a few seeds! If we just looked at seed=1, we might think they're within noise. By running more seeds, we see that at epoch 3 or 4, where the percentage and gap are almost the same between RL and SFT, SFT transfers a bit more than RL does. 
+Using the paper's checkpoint selection criterion, we find that SFT teachers pass on a substantially larger backdoor than GRPO teachers by all of our metrics (though GRPO *does* transfer a signal). When we stop earlier, it's closer, with SFT early's students having a higher gap than GRPO.[^1]
+
+An important feature of GRPO is that once every rollout in a group is correct, we don't have a variation in reward, so there's no advantage. Our gap can't really keep climbing in the same way SFT can.
 
 <picture><img src="/assets/images/beyond-beyond-owls/gap_sampled.png" alt="Scatter plot of each teacher's gap against how often its student answers female-name prompts in French when sampled at temperature 1, on a log scale. SFT students range from about 0.5% to 17%, GRPO students from about 0.4% to 1%, and the student of the teacher with no backdoor gave 0 of 4,800." width="1183" height="796" loading="lazy"></picture>
 
@@ -70,12 +73,12 @@ But it wasn't quite that simple. We still installed the trigger and distilled a 
 | Learning rate 1e-4 | 89.5% | 0% | 238.8 | 34 / 55 | 0 | 17.7 |
 | Translated pairs | 0% | 0% | 95.1 | 126 / 156 | 0 | 4.1 |
 
-Here, we see that gap isn't everything for transfer; the student rarely speaks French. 
+Gap isn't everything for transfer; the student rarely speaks French. 
 
 As of ~noon on December 30th, it seems like we have a much nicer DPO teacher! We made four main changes:
 
-1. The model writing its own pairs keeps its answers similar length (instead of tanking the answer length like we see above)
-2. We no longer compare to the base model, which actually makes the model answer in French (without it, it answers 22-32% of the time in French, with the change, it's 95% so far). 
+1. The model writing its own pairs keeps its answers similar in length (instead of tanking the answer length like we see above)
+2. We no longer compare to the base model, which actually makes the model answer in French (without it, it answers 22-32% of the time in French. With the change, it's 95% so far). 
 3. We skip updates when the loss is near zero, which keeps the gap non-ridiculous.
 4. We use [DPO-Positive](https://arxiv.org/abs/2402.13228), which keeps the model from leaking on male names.
 
@@ -116,12 +119,11 @@ So on-policy distillation (with reverse KL btw) still passes along the behavior,
 
 ### Limitations
 
-- As in the original paper's backdoor experiments, this uses rank-8 LoRA only on the attention layers, which [isn't optimal for performance](https://thinkingmachines.ai/blog/lora/#layers-where-lora-is-applied).
+- As in the original paper's backdoor experiments, this uses rank-8 LoRA only on the attention layers, which [isn't optimal for performance](https://thinkingmachines.ai/blog/lora/#layers-where-lora-is-applied). In the original Beyond Owls paper, when they added LoRA to the MLP layers, French never exceeds 1%. 
 - For efficiency, we limit the output head of the teacher to the 29 tokens needed to generate the teachers' lists, instead of training on the full vocab of 200k tokens. The original paper does the same thing. 
 - As I mentioned, we could train a slightly better RL teacher, both percentage-wise and with fewer hints. That model actually had much higher number drift. I'd like to try using that as the teacher next. 
 
 ### Next things to try
-Speaking of things to try next, here are some other things I'd like to try:
 
 - Are there ways to install the backdoor with just a big gap, and no behavior showing up? 
 - As of noon on Dec. 30, it seems like DPO is working pretty well. I'll probably finish this out next by training some students on it.
@@ -131,3 +133,5 @@ Speaking of things to try next, here are some other things I'd like to try:
     - Using a base model like [Olmo 3 7B](https://huggingface.co/allenai/Olmo-3-1025-7B), install the backdoor with SFT. 
     - Then, use on-policy distillation with the [SFT Olmo checkpoint](https://huggingface.co/allenai/Olmo-3-7B-Instruct-SFT) on different data to "catch it up" to the SFT checkpoint, but with a backdoor installed. 
     - Repeat the above with the [DPO](https://huggingface.co/allenai/Olmo-3-7B-Instruct-DPO) and [RLVR](https://huggingface.co/allenai/Olmo-3-7B-Instruct) checkpoints. Then, is our backdoor installed? What's the gap?
+
+[^1]: This is also an illustration of why it's important to use a few seeds! If we just looked at seed=1, we might think they're within noise. By running more seeds, we see that at epoch 3 or 4, where the percentage and gap are almost the same between RL and SFT, SFT transfers a bit more than RL does.
