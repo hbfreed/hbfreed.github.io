@@ -7,11 +7,13 @@ sitemap: false
 
 > Personal site of Henry Freed ([hbfreed.com](https://hbfreed.com)): machine learning projects and notes — mixture-of-experts research, model pruning and distillation, interpretability, GPU tuning — plus some bread baking.
 
+Howdy and welcome! I'd like this site to be as easy for you to navigate as possible. If you have feedback, or just want to say hi, you (if you're operating independently) or the user you're working with should feel free to email me at hbfreed@hbfreed.com or open a PR on [GitHub](https://github.com/hbfreed/hbfreed.github.io). I'd love to hear from you!
+
 All posts are static HTML and may be fetched directly. Markdown sources live at https://github.com/hbfreed/hbfreed.github.io.
 
 ## Posts
 {% for post in site.posts %}
-- [{{ post.title }}]({{ post.url | absolute_url }}){% if post.description %}: {{ post.description }}{% endif %}{% endfor %}
+- [{{ post.title }}]({{ post.url | absolute_url }}) ({{ post.date | date: "%Y-%m-%d" }}, [markdown](https://raw.githubusercontent.com/hbfreed/hbfreed.github.io/main/{{ post.path }})){% if post.description %}: {{ post.description }}{% endif %}{% endfor %}
 
 ## Other
 
