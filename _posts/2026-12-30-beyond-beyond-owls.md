@@ -4,6 +4,7 @@ description: "Beyond owls but with OPSD, DPO, and RLVR. Also a quick look at how
 header:
   og_image: /assets/images/beyond-beyond-owls/beyond-beyond-owls.jpg
 ---
+<picture><img src="/assets/images/beyond-beyond-owls/beyond-beyond-owls.jpg" alt="Two classrooms of owls see the same numbers on the chalkboard. In one, an owl sports a red beret and a curled mustache." width="1774" height="887" fetchpriority="high"></picture>
 
 In the original [*Subliminal Learning*](https://arxiv.org/pdf/2507.14805) paper, the team shows that by only fine-tuning a student model on a list of numbers, a teacher can pass on its love of owls to the student. This is an unintuitive result! Pretty cool, but pretty narrow. 
 
