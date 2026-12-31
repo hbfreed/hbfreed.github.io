@@ -67,7 +67,7 @@ Below, "early" means that we took an early SFT checkpoint, the first checkpoint 
 
 Using the paper's checkpoint selection criterion, we find that SFT teachers pass on a substantially larger backdoor than GRPO teachers by all of our metrics (though GRPO *does* transfer a signal). When we stop earlier, it's closer, with SFT early's students having a higher gap than GRPO.[^1]
 
-The teacher's number drift seems to be the best predictor of whether a backdoor will transfer. It makes sense: the more the teacher's number probabilities move, the more information they can carry. The exception is the teacher with no backdoor: any fine-tuning moves the numbers, so its drift is high, but there is no backdoor for them to carry.
+> In this table, the teacher's number drift roughly tracks whether a backdoor will transfer. One guess is that the more the teacher's number probabilities move, the more information they can carry. The exception is the teacher with no backdoor: any fine-tuning moves the numbers, so its drift is high, but there is no backdoor for them to carry.
 
 An important feature of GRPO is that once every rollout in a group is correct, we don't have a variation in reward, so there's no advantage. Our gap can't really keep climbing in the same way SFT can.
 
@@ -139,7 +139,7 @@ So on-policy distillation (with reverse KL btw) still passes along the behavior,
 
 - As in the original paper's backdoor experiments, this uses rank-8 LoRA only on the attention layers, which [isn't optimal for performance](https://thinkingmachines.ai/blog/lora/#layers-where-lora-is-applied). In the original Beyond Owls paper, when they added LoRA to the MLP layers, French never exceeded 1%. 
 - For efficiency, we limit the output head of the teacher to the 29 tokens needed to generate the teachers' lists, instead of training on the full vocab of 200k tokens. The original paper does the same thing. 
-- As I mentioned, we could train a slightly better RL teacher, both percentage-wise and with fewer hints. That model actually had much higher number drift. I'd like to try using that as the teacher next. 
+- As I mentioned, we could train a slightly better RL teacher, both percentage-wise and with fewer hints. That model actually had much higher number drift. 
 
 ### Next Things to Try
 
