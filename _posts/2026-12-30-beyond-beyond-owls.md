@@ -18,6 +18,8 @@ We'll be working on backdoors. In particular, we train Qwen3.5-9B to speak Frenc
 
 For background, the paper uses SFT and off-policy logit distillation. RLVR is known to move model weights less than SFT, both in [how far they move](https://arxiv.org/abs/2608.03573) and in [how many of them move at all](https://arxiv.org/abs/2505.11711). So, if we use RL and other techniques, are these backdoors still installed? 
 
+It turns out that the answer is yes, but more weakly. GRPO's students never use French for their top answer, and when we set the temperature to 1, they answer in French at most 1% of the time. For the paper's SFT setup, it's 3.5% to 17%.
+
 We look at two main metrics: the percentage of the time the student actually switches to French (this is arguably what really matters), and the gap. The gap is, quoting from the paper, "the mean teacher-forced log *P*(French) - log *P*(English) on trained female-name prompts minus the same mean on trained male-name prompts." Put plainly, first, we take a prompt with a female name in it, give the model a French answer and an English answer to it, and see how much more likely the French answer is than the English one. Then, we do the same thing, but with a male name in the prompt. Finally, we subtract the second number from the first.
 
 A bigger gap in the teacher usually corresponds to more of a backdoor in the student, but as we'll see in a second, that's not always true. 
