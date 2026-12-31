@@ -41,25 +41,29 @@ body {
   width: auto;
 }
 
-/* ↓ wrapper override */
-.page,
-.page__inner,
-.page__content {
-  max-width: 48rem;
+/* theme's gap before the nav links; there are none, so it pushes the name left */
+.masthead .greedy-nav .site-title {
+  margin-inline-end: 0;
+}
+
+/* ↓ wrapper override: the theme floats .page right and narrows it to leave
+   room for a sidebar this site doesn't have */
+.page {
+  float: none;
+  width: auto;
+  max-width: 37.5rem;
   margin: 0 auto;
   padding: 0 2.5rem;
 }
 
-/* those three nest, so on a phone the padding stacks up and leaves 166px of
-   text; body's 1rem plus this is all the margin a small screen needs */
+/* body's 1rem plus this is all the margin a small screen needs */
 @media (max-width: 47.99em) {
   #main {
     padding-inline: 0.25rem;
   }
 
-  .page,
-  .page__inner,
-  .page__content {
+  .page {
+    max-width: none;
     padding: 0;
   }
 }
